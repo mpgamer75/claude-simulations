@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Point zéro</title>
+<meta name="claude:search" content="Simulation 3D interactive de quatre essais nucléaires historiques : Trinity, Licorne, Castle Bravo, Tsar Bomba, chacun dans son décor (désert, lagon, récif, Arctique). Boule de feu, double éclair, onde de choc et front de Mach, nuage de Wilson, champignon calculé par mécanique des fluides, retombées. On change d'essai, de vue (réelle, thermique, coupe, rayonnement), d'heure et de vitesse, on tourne et on zoome. Son synthétisé selon la puissance, plein écran. Nuclear explosion simulator, mushroom cloud, fluid simulation.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&family=Saira+Extra+Condensed:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff6ee;--dim:#e2d3c8;--hot:#ff9a78;--glass:rgba(24,17,20,.62);--line:rgba(255,235,220,.18)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:#171013;color:var(--ink);font:16px/1.45 "Saira Semi Condensed",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+h1,h2{font-family:"Saira Extra Condensed","Arial Narrow",sans-serif;font-weight:600;line-height:1;margin:0}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hero,#panel,#top{position:fixed;left:0;right:0;padding-inline:max(16px,env(safe-area-inset-left,0px));transition:opacity .5s}
+#hero{bottom:0;padding-bottom:max(26px,env(safe-area-inset-bottom,0px));padding-top:120px;background:linear-gradient(transparent,rgba(20,13,16,.82) 45%)}
+#hero h1{font-size:clamp(52px,15vw,96px)}#hero p{margin:8px 0 18px;max-width:34em;color:var(--dim)}
+#go{background:var(--ink);color:#24161a;font-weight:600;font-size:18px;padding:0 26px;min-height:54px;border-radius:4px}
+#hero small{display:block;margin-top:12px;font-size:14px;color:var(--dim)}.gone{opacity:0;pointer-events:none}
+#loadbox{height:3px;background:var(--line);margin-top:18px;transition:opacity .6s}#loadbox.done{opacity:0}#load{height:100%;width:0;background:var(--hot)}
+</style></head><body>
+<canvas id="c" aria-label="Rendu 3D de l'explosion. Glisser pour tourner, pincer pour zoomer."></canvas>
+<div id="hero"><h1>Point zéro</h1><p>Une explosion nucléaire calculée sur votre appareil : rayonnement, onde de choc et mécanique des fluides, pour quatre essais réels de 25 kilotonnes à 50 mégatonnes.</p><button id="go">Lancer le compte à rebours</button><small>Avec le son, volume monté. Un éclair lumineux intense ouvre la séquence.</small><div id="loadbox"><div id="load"></div></div></div>
+<style>
+#top{top:0;padding-top:max(14px,env(safe-area-inset-top,0px));opacity:0;pointer-events:none;text-shadow:0 1px 10px rgba(20,10,10,.75)}
+body:has(#panel.in) #top{opacity:1}#time{font-family:"Saira Extra Condensed","Arial Narrow",sans-serif;font-size:clamp(34px,9vw,52px);line-height:1;font-variant-numeric:tabular-nums;font-weight:500}
+#rate{color:var(--hot);font-weight:500}#ar,#ar2{font-size:14px;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}#ar2{color:var(--dim);margin-top:0}#leg.ra i{background:linear-gradient(90deg,#04182a,#0a9ea2 40%,#aee582 75%,#ffffd8)}
+#leg{margin-top:8px;width:200px;font-size:13px}#leg i{display:block;height:8px;border-radius:2px;background:linear-gradient(90deg,#07051b,#57106e 25%,#bc3754 50%,#f98e09 75%,#fcffa4)}#leg span{display:flex;justify-content:space-between}
+#panel{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom,0px));padding-top:14px;opacity:0;pointer-events:none;background:linear-gradient(transparent,rgba(20,13,16,.74) 22%)}
+#panel.in{opacity:1;pointer-events:auto}.bare #panel,.bare #top{opacity:0!important;pointer-events:none!important}
+.in2{max-width:1060px;margin:auto}#ph{font-size:27px}#pt{margin:4px 0 10px;font-size:15px;line-height:1.35;color:var(--dim);max-width:60ch;min-height:2.7em}
+dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 10px;margin:0 0 6px}dt{font-size:13px;color:var(--dim);white-space:nowrap}dd{margin:0;font-weight:600;font-size:clamp(15px,4.2vw,20px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tl{display:flex;align-items:center;gap:6px}#bar{position:relative;flex:1;height:44px;touch-action:none;cursor:pointer}#bar::before{content:"";position:absolute;inset:20px 0;background:rgba(255,235,220,.28);border-radius:2px}
+#fill{position:absolute;left:0;top:20px;height:4px;background:var(--hot);border-radius:2px}#knob{position:absolute;top:13px;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:var(--ink)}#ticks i{position:absolute;top:15px;width:2px;height:14px;background:rgba(255,240,230,.6)}
+.ib{width:44px;display:grid;place-items:center;flex:none}.ib svg{width:24px;height:24px;fill:currentColor}
+.row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}.row::-webkit-scrollbar{display:none}
+.seg{display:flex;flex:none;background:var(--glass);border:1px solid var(--line);border-radius:4px}.seg button{padding:0 12px;font-size:15px;color:var(--dim);white-space:nowrap}.seg small{font-size:13px;opacity:.8}#rowy{margin-bottom:8px}#rowy .seg{flex:1}#rowy button{flex:1;padding:3px 4px;line-height:1.15}#rowy small{display:block}.seg button[aria-pressed=true]{background:var(--ink);color:#24161a;font-weight:600;border-radius:3px}
+@media(min-width:900px){.rows{display:flex;flex-wrap:wrap;gap:8px}.row{display:contents}#rowy .seg{flex:none}.row .seg button{padding:0 11px}#rowy button{padding:3px 16px}#panel .g{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:end}dl{margin-bottom:12px}}
+@media(max-height:480px){#pt{display:none}}@media(max-width:359px){dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<div id="top"><div id="time">T − 4 s</div><div id="rate">Cinéma</div><div id="ar"></div><div id="ar2"></div><div id="leg" hidden><i></i><span id="lg"><b>15 °C</b><b>1 000</b><b>5 000 °C</b></span></div><div id="wait" hidden>Calcul du fluide en cours…</div></div>
+<div id="panel"><div class="in2"><div class="g"><div><h2 id="ph">Compte à rebours</h2><p id="pt"></p></div>
+<dl><div><dt>Température</dt><dd id="m1">–</dd></div><div><dt id="l2">Diamètre</dt><dd id="m2">–</dd></div><div><dt>Front de choc</dt><dd id="m3">–</dd></div><div><dt>Sommet</dt><dd id="m4">–</dd></div></dl></div>
+<div class="tl"><button class="ib" id="play" aria-label="Pause"><svg viewBox="0 0 24 24" id="ic"></svg></button><div id="bar" role="slider" tabindex="0" aria-label="Chronologie" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div><div id="ticks"></div><div id="knob"></div></div>
+<button class="ib" id="again" aria-label="Recommencer"><svg viewBox="0 0 24 24"><path d="M12 5a7 7 0 1 1-6.6 4.7l1.9.7A5 5 0 1 0 12 7v3L7.5 6 12 2z"/></svg></button><button class="ib" id="snd" aria-label="Couper le son" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="wv" d="M15 8.5v7a4 4 0 0 0 0-7zM15 4.2v2.1a6 6 0 0 1 0 11.4v2.1a8 8 0 0 0 0-15.6z"/></svg></button><button class="ib" id="info" aria-label="La physique"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm1 14h-2v-6h2zm0-8h-2V7h2z"/></svg></button></div>
+<div class="rows"><div class="row" id="rowy"><div class="seg" id="yields"><button data-v="trinity" aria-pressed="true">Trinity <small>25 kt</small></button><button data-v="licorne" aria-pressed="false">Licorne <small>914 kt</small></button><button data-v="bravo" aria-pressed="false">Bravo <small>15 Mt</small></button><button data-v="tsar" aria-pressed="false">Tsar <small>50 Mt</small></button></div></div>
+<div class="row"><div class="seg" id="views"><button data-v="0" aria-pressed="true">Réel</button><button data-v="1" aria-pressed="false">Thermique</button><button data-v="2" aria-pressed="false">Coupe</button><button data-v="3" aria-pressed="false">Rayonnement</button></div>
+<div class="seg" id="speeds"><button data-v="cine" aria-pressed="true">Cinéma</button><button data-v="1" aria-pressed="false">Temps réel</button><button data-v="10" aria-pressed="false">×10</button></div>
+<div class="seg" id="skies"><button data-v="reel" aria-pressed="true">Heure d’origine</button><button data-v="jour" aria-pressed="false">Plein jour</button><button data-v="nuit" aria-pressed="false">Nuit</button></div>
+<div class="seg" id="films"><button data-v="0" aria-pressed="true">Image nette</button><button data-v="1" aria-pressed="false">Film d’archive</button></div></div></div></div></div></div>
+<style>
+dialog{width:min(680px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border:0;padding:22px max(18px,env(safe-area-inset-left,0px)) 34px;background:#fff6ee;color:#2a1a1d;overflow-y:auto;border-radius:8px 8px 0 0}dialog::backdrop{background:rgba(20,10,12,.55)}
+dialog h2{font-size:38px}dialog h3{font-size:19px;margin:22px 0 4px}dialog p{margin:0 0 8px}.f{font:500 17px/1.5 Georgia,serif;font-style:italic;background:#f6dccd;padding:8px 12px;margin:6px 0;overflow-wrap:anywhere}
+.cmp{margin:12px 0}.cmp span{display:flex;align-items:center;gap:8px;height:22px}.cmp i{height:12px;background:#d3502c;flex:0 1 auto;max-width:calc(100% - 140px)}.cmp .ref i{background:#5b4247}.cmp em{font-style:normal;font-size:14px;white-space:nowrap}
+#close{float:right;width:44px;font-size:26px;line-height:1}#fail{position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#171013;text-align:center}
+</style>
+<dialog id="sheet"><button id="close" aria-label="Fermer">×</button><h2>Ce qui est calculé</h2>
+<h3>Quatre essais, quatre calculs</h3><p>Chaque tir a sa hauteur, son sol, sa tropopause, son humidité et son vent. Le nuage est recalculé à chaque fois sur votre appareil : aucune forme n'est réutilisée.</p>
+<h3>L'onde de choc</h3><p>Au début, seule l'énergie compte : c'est la solution de Sedov et Taylor. Ensuite la vitesse du front suit la surpression, par les relations de Rankine-Hugoniot et la formule de Brode.</p><div class="f">R = 1,033 (E t² / ρ)<sup>1/5</sup>  puis  dR/dt = c₀ √(1 + 6Δp / 7P₀)</div><p>Contrôle : à 25 ms pour Trinity, le calcul donne 146 m. La table tirée des photographies de 1945 indique 130 m (G. I. Taylor, 1950), soit 12 % d'écart. Pour les tirs en altitude, l'onde réfléchie part d'une source image sous le sol et rattrape la première : c'est le front de Mach.</p>
+<h3>Ce que la caméra reçoit</h3><p>La ligne sous le chronomètre donne la surpression, le vent de choc, la durée de la poussée et le flux thermique à l'endroit exact d'où vous regardez. La poussée s'allonge comme la racine cubique de l'énergie : environ une seconde pour Trinity, plus de dix pour Tsar Bomba.</p>
+<h3>Le double éclair</h3><p>La puissance thermique suit les lois d'échelle de Glasstone et Dolan. La température de surface en découle par Stefan-Boltzmann, et la couleur par la loi de Planck.</p><div class="f">t_max = 0,0417 W<sup>0,44</sup> s   P = 4πR²σT⁴</div>
+<h3>Le champignon</h3><p>Un solveur de Navier-Stokes axisymétrique calcule la flottabilité, l'atmosphère stratifiée, la chaleur latente, la viscosité de tourbillon et la poussière aspirée. Il suit aussi de combien chaque couche d'air est soulevée : là où elle dépasse son point de condensation, un voile ou une jupe blanche apparaît. D'où les cloches des tirs du Pacifique, et leur absence dans le désert.</p><div class="f">∇·(ρ₀u) = 0   Du/Dt = −∇p + g(ρ₀−ρ)/ρ₀ + ∇·(ν∇u)</div>
+<h3>Altitude du nuage</h3><div id="cmp"></div><p>Les réglages de turbulence et de stratification ont été ajustés pour chaque site afin d'approcher ces altitudes. L'accord final n'est donc pas une prédiction.</p>
+<h3>Le rayonnement</h3><p>Les points blancs sur l'image et le crépitement sont les rayons gamma qui frappent le capteur. L'air les absorbe : ils marquent Trinity vue de près, et disparaissent pour les tirs mégatonniques, filmés de bien plus loin. La vue Rayonnement montre l'activité relative du nuage et les retombées, fortes pour un tir en surface comme Bravo, faibles en altitude. Le halo violet est la lueur de l'air ionisé, décrite par les témoins de Trinity.</p>
+<h3>Le son</h3><p>Rien ne s'entend jusqu'à ce que le front atteigne la caméra, une seule fois par détonation. Chaque essai a son propre son, synthétisé : plus la charge est forte, plus il est grave et long. Le relief du désert renvoie des échos, l'océan presque aucun.</p>
+<h3>Ce qui est interprété</h3><p>Les volutes fines sont un bruit 3D transporté par la vitesse calculée. La réfraction du choc et le halo violet sont renforcés pour être visibles. Reliefs, récifs, nuages bas et vents sont inventés dans l'esprit de chaque site. L'exposition s'adapte comme celle d'une caméra, bien plus tolérante que l'œil.</p></dialog>
+<div id="fail" hidden><p>Cette simulation a besoin de WebGL 2 avec textures flottantes. Essayez un navigateur récent.</p></div>
+<script src="solver.js"></script><script src="shaders.js"></script><script src="audio.js"></script><script src="main.js"></script>
+</body></html>

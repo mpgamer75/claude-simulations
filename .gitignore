@@ -1,0 +1,9 @@
+node_modules/
+captures/
+.DS_Store
+.claude/settings.local.json
+outils/dunes/*.bin
+outils/dunes/*.pgm
+outils/dunes/dune1
+outils/dunes/dune2
+outils/dunes/relax
