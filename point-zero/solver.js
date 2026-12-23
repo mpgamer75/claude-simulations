@@ -7,7 +7,7 @@
 /* Quatre essais réels. hob : hauteur de détonation (m). trop : tropopause (m). lcl : soulèvement nécessaire pour condenser (m). */
 const SITES = {
   trinity: { nom: 'Trinity', date: '16 juillet 1945', lieu: 'Désert du Nouveau-Mexique', W: 24.8, hob: 30, surf: 0, trop: 14500, n1: .10e-4, n2: 2.6e-4, nl: 3.4e-4, cn: .0056, heat: .50, fin: 440, lcl: 1900, couche: 900, vap: .45, pou: 1.0, vent: [5, 1.5, 9, -5], ref: [[420, 11.6]] },
-  licorne: { nom: 'Licorne', date: '3 juillet 1970', lieu: 'Atoll de Moruroa, Polynésie', W: 914, hob: 500, surf: 1, trop: 16500, n1: .05e-4, n2: 1.9e-4, nl: 3.0e-4, cn: .0050, heat: .49, fin: 420, lcl: 1000, couche: 1500, vap: 1.0, pou: .75, vent: [-6, 2, 13, 5], ref: [[360, 24]] },
+  licorne: { nom: 'Licorne', date: '3 juillet 1970', lieu: 'Atoll de Moruroa, Polynésie', W: 914, hob: 500, surf: 1, trop: 16500, n1: .05e-4, n2: 1.9e-4, nl: 3.0e-4, cn: .0050, heat: .49, fin: 420, lcl: 620, couche: 900, vap: 1.0, pou: .75, vent: [-6, 2, 13, 5], ref: [[360, 24]] },
   bravo: { nom: 'Castle Bravo', date: '1er mars 1954', lieu: 'Atoll de Bikini, îles Marshall', W: 15000, hob: 2, surf: 1, trop: 17000, n1: .04e-4, n2: 1.0e-4, nl: 3.2e-4, cn: .0044, heat: .50, fin: 420, lcl: 1100, couche: 2100, vap: 1.0, pou: 1.7, vent: [-7, -2, 16, 7], ref: [[60, 15], [180, 30], [360, 40]] },
   tsar: { nom: 'Tsar Bomba', date: '30 octobre 1961', lieu: 'Nouvelle-Zemble, Arctique', W: 50000, hob: 4000, surf: 2, trop: 9000, n1: .10e-4, n2: .85e-4, nl: 1.0e-4, cn: .0038, heat: .54, fin: 420, lcl: 1500, couche: 1500, vap: .35, pou: .55, vent: [6, 5, 24, 10], ref: [[420, 64]] } };
 function physique(site) {

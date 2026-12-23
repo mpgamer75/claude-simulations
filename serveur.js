@@ -1,6 +1,6 @@
 // Petit serveur local sans dépendance : node serveur.js [port]
 const http = require('http'), fs = require('fs'), path = require('path');
-const RACINE = __dirname, TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css', '.json': 'application/json' };
+const RACINE = __dirname, TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
 const creer = () => http.createServer((q, r) => {
   let u; try { u = decodeURIComponent(q.url.split('?')[0]); } catch { r.writeHead(400); return r.end(); }
   let f = path.normalize(path.join(RACINE, u)); const rel = path.relative(RACINE, f);

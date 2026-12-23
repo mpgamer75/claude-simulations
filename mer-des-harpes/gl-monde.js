@@ -56,7 +56,7 @@ void main(){float az=v.x*PI,q=v.y*2.-1.,y=sign(q)*q*q;float e=max(y,.0),cs=sqrt(
 
 /* ---------- fonctions partagées par tous les shaders de la scène ---------- */
 const SCN = `
-uniform sampler2D uTa,uTb,uSky,uRip,uRock;uniform sampler3D uN;uniform sampler2DShadow uSm;uniform mat4 uSmM;
+uniform sampler2D uTa,uTb,uSky,uRip,uRock,uVo;uniform sampler3D uN;uniform sampler2DShadow uSm,uSp;uniform mat4 uSmM,uSpM;
 uniform vec3 uRo,uFw,uRt,uUp,uSun,uSunC,uAmb,uL,uLc,uPl;uniform vec2 uTan,uRes,uJit,uWind,uFront;uniform float uTime,uPix,uWs,uVis,uNight,uStorm,uFlash,uSmOn;uniform vec3 uFlP;
 #define TILE 6144.
 vec3 ray(vec2 q){vec2 n=(q+uJit/uRes)*2.-1.;return normalize(uFw+uRt*n.x*uTan.x+uUp*n.y*uTan.y);}
@@ -67,36 +67,46 @@ float rock(vec2 p){float k=rkm(p);if(k<=0.)return -50.;float r=texture(uRock,p/3
 float hgt(vec2 p){vec2 m=mac(p);return texture(uTa,p/TILE).r*m.x+m.y;}
 float hgtL(vec2 p){vec2 m=mac(p);return textureLod(uTa,p/TILE,0.).r*m.x+m.y;}
 vec3 sky(vec3 d){float e=clamp(d.y,-1.,1.),y=e>=0.?.5+.5*sqrt(e):.5-.5*sqrt(-e);vec2 s=normalize(uSun.xz+1e-5),q=normalize(d.xz+1e-5);float x=acos(clamp(dot(s,q),-1.,1.))/PI;return textureLod(uSky,vec2(.5/256.+x*255./256.,.5/128.+y*127./128.),0.).rgb;}
-float meshSh(vec3 p,float r){if(uSmOn<.5)return 1.;vec4 q=uSmM*vec4(p,1.);vec3 c=q.xyz*.5+.5;if(any(lessThan(c,vec3(.002)))||any(greaterThan(c,vec3(.998))))return 1.;c.z-=.0006;float s=0.;for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)-.5;s+=texture(uSm,c+vec3(d*r,0.));}return s*.25;}
+// ombre des objets : carte fine près de la caméra, carte large au-delà
+float meshSh(vec3 p,float r){if(uSmOn<.5)return 1.;vec3 c=(uSpM*vec4(p,1.)).xyz*.5+.5;vec2 b=abs(c.xy-.5);float s=0.;
+ float an=ign(gl_FragCoord.xy+uJit*41.)*6.283;vec2 ro=vec2(cos(an),sin(an));if(max(b.x,b.y)<.485){c.z-=.00003;for(int i=0;i<4;i++){vec2 d=(vec2(i&1,i>>1)-.5)*mat2(ro,-ro.y,ro.x);s+=texture(uSp,c+vec3(d*.00062,0.));}return s*.25;}
+ c=(uSmM*vec4(p,1.)).xyz*.5+.5;if(any(lessThan(c,vec3(.002)))||any(greaterThan(c,vec3(.998))))return 1.;c.z-=.0004;for(int i=0;i<4;i++){vec2 d=vec2(i&1,i>>1)-.5;s+=texture(uSm,c+vec3(d*r,0.));}return s*.25;}
+// lumière qui a traversé une voile vivante : teintée, avec le dessin des nervures
+vec3 voileT(vec3 p,float lod){if(uSmOn<.5||p.y>320.)return vec3(1);vec2 c=(uSmM*vec4(p,1.)).xy*.5+.5,b=abs(c-.5);if(max(b.x,b.y)>.495)return vec3(1);return mix(textureLod(uVo,c,lod).rgb,vec3(1),smoothstep(220.,320.,p.y));}
+// ciel vu par une surface : plus clair vers le haut et du côté du soleil
+vec3 dome(vec3 n){return uAmb*mix(vec3(1),vec3(1.22,.90,.64),uStorm*.75)*(.60+.40*n.y+.34*dot(n.xz,normalize(uSun.xz+1e-5))*smoothstep(-.12,.10,uSun.y));}
 // tempête : distance signée au front (négatif = dedans)
 float frnt(vec2 p){vec2 w=uWind;return dot(p,w)-uFront.x+90.*sin(dot(p,vec2(-w.y,w.x))*.0011+1.)+160.*sin(dot(p,vec2(-w.y,w.x))*.00043);}
-float stormSh(vec3 p){if(uStorm<=0.)return 1.;float s=frnt(p.xz);return mix(1.,exp(-sat((60.-s)/500.)*4.5)*.98+.02,uStorm);}
+// ombre portée par le mur : on remonte vers le soleil jusqu'à trois hauteurs
+float stormSh(vec3 p){if(uStorm<=0.)return 1.;float k=-1e4,e=max(uL.y,.07);vec2 h=uL.xz/e;k=max(k,40.-frnt(p.xz+h*max(70.-p.y,0.)));k=max(k,10.-frnt(p.xz+h*max(480.-p.y,0.)));k=max(k,-130.-frnt(p.xz+h*max(920.-p.y,0.)));return mix(1.,exp(-sat(k/340.)*4.5)*.98+.02,uStorm);}
+float path(float x){return 210.+150.*sin(x*.00115)+48.*sin(x*.0041+1.);}
 vec3 haze(vec3 c,vec3 rd,float t,float y){float k=1.-exp(-pow(t/uVis,1.15));vec3 d=normalize(vec3(rd.x,max(rd.y,0.)*.6+.018,rd.z));return mix(c,sky(d)*.94,k);}
 `;
-/* géante gazeuse à anneaux, lune, étoiles, voiles de cirrus */
-const HEAVEN = `
+/* géante gazeuse à anneaux, vraie Voie lactée, cirrus */
+const HEAVEN = Ciel.GLSL + `
+uniform mat3 uCi;
+const float cVoie=.20,cAstr=.16;
 float nz(vec3 p){return texture(uN,p).b;}
-vec4 giant(vec3 rd,out float occ){occ=0.;float R=.158,b=dot(rd,uPl);vec3 k0=normalize(vec3(0,1,0)-uPl*uPl.y),ax=normalize(k0*.86+cross(uPl,k0)*.36-uPl*.36);vec4 c=vec4(0);if(b<.5)return c;
- vec3 u=normalize(cross(ax,uPl)),w=cross(uPl,u);vec2 q=vec2(dot(rd,u),dot(rd,w))/R/b;float r2=dot(q,q);
- // anneaux : intersection avec le plan équatorial
- vec3 O=-uPl/sin(R)*1.,D=rd;float ta=-dot(O,ax)/dot(D,ax);vec3 P=O+D*ta;float rr=length(P);bool rf=ta>0.;float ring=0.;vec3 rc=vec3(0);
- if(rf&&rr>1.24&&rr<2.35){float x=(rr-1.24)/1.11;float d=.42+.5*texture(uN,vec3(x*3.1,.3,.7)).a+.35*(texture(uN,vec3(x*17.,.6,.2)).a-.5);d*=smoothstep(0.,.03,x)*smoothstep(1.,.93,x)*(1.-.9*smoothstep(.012,.0,abs(x-.62)))*(1.-.75*smoothstep(.02,.0,abs(x-.30)));ring=sat(d);
-  float bb_=dot(P,uSun),dd=length(P-uSun*bb_);float sh=bb_<0.?smoothstep(.96,1.04,dd):1.;rc=mix(vec3(.80,.66,.52),vec3(.62,.60,.66),x)*(.55*sh+.004);}
- float bs=dot(O,D),disc=bs*bs-dot(O,O)+1.;float e=smoothstep(0.,.012,disc);vec3 pc=vec3(0);
- if(disc>0.){float t=-bs-sqrt(disc);vec3 n=O+D*t;float lat=dot(n,ax);vec3 e1=normalize(cross(ax,vec3(0,0,1))),e2=cross(ax,e1);float lo=atan(dot(n,e2),dot(n,e1));vec3 s3=vec3(cos(lo)*.5,sin(lo)*.5,lat*2.2);
-  float w1=nz(s3*.55+vec3(0,0,uTime*.0006)),w2=texture(uN,s3*vec3(1.1,1.1,2.6)+w1*.35).a;float y=lat*5.2+(w1-.5)*.75+(w2-.5)*.34;float bd=.5+.5*sin(y*3.1)*cos(y*1.27+.6);float fn=texture(uN,vec3(s3.xy*.8,y*.42)).a;
-  pc=mix(vec3(.55,.30,.24),vec3(.93,.76,.58),bd);pc=mix(pc,vec3(.36,.52,.56),smoothstep(.52,.86,abs(lat)+.12*(w2-.5)));pc=mix(pc,vec3(.98,.90,.78),smoothstep(.55,.72,fn)*.55);
-  float sp=length(vec2(lo+.35,(lat+.36)*3.));pc=mix(pc,vec3(.80,.34,.20),smoothstep(.34,.22,sp+.05*(w2-.5))*.85);
-  float nl=dot(n,uSun);float li=smoothstep(-.10,.55,nl);// ombre des anneaux
-  float tr=-dot(n,ax)/dot(uSun,ax);vec3 rp=n+uSun*tr;float rl=length(rp);if(tr>0.&&rl>1.24&&rl<2.35)li*=.45;pc*=li*.62+.0025;pc+=vec3(.25,.5,.75)*pow(1.-max(dot(n,-D),0.),3.)*li*.18;
-  if(!rf||ta>t)ring=ring*(1.-e);}
- vec3 col=pc*e;float al=e;col=mix(col,rc,ring*.9);al=max(al,ring*.9);occ=al;return vec4(col,al);}
-vec3 stars(vec3 d){vec3 c=vec3(0);for(int k=0;k<2;k++){float S=k==0?120.:260.;vec3 s=d*S,i=floor(s);float h=h21(i.xy+i.z*37.7);if(h<(k==0?.985:.988))continue;vec3 e=i+.5+(vec3(h21(i.yz),h21(i.zx+7.),h21(i.xy+13.))-.5)*.6;float dd=length(cross(normalize(e),d)),sg=max(uPix*.62,.0004);float m=pow(h21(i.xz+3.),9.)*30.+.45;c+=mix(vec3(1.,.72,.5),vec3(.65,.8,1.),h21(i.yx+9.))*m*exp(-dd*dd/(sg*sg))*min(1.,4e-7/(sg*sg));}
- vec3 n=normalize(vec3(.75,.25,.6));float b=dot(d,n);float w=nz(d*.42),w2=texture(uN,d*1.3).a;float band=exp(-pow(b*4.2+(w-.5)*2.2,2.));c+=mix(vec3(.30,.36,.62),vec3(.92,.66,.52),w2)*band*(.10+.5*pow(w2,3.))*(1.-.8*smoothstep(.48,.66,texture(uN,d*.9+.4).b)*exp(-pow(b*9.+(w-.5)*4.,2.)))*.55;return c;}
+// opacité des anneaux au rayon r (en rayons de la planète)
+float bague(float r){float x=(r-1.24)/1.11;if(x<=0.||x>=1.)return 0.;float d=.44+.55*(texture(uN,vec3(x*3.1,.3,.7)).a-.5)+.40*(texture(uN,vec3(x*17.,.6,.2)).a-.5)+.30*(texture(uN,vec3(x*61.,.1,.9)).a-.5);d*=smoothstep(0.,.10,x)*smoothstep(1.,.96,x);d*=1.-.94*smoothstep(.022,.012,abs(x-.62));d*=1.-.7*smoothstep(.012,.006,abs(x-.30));d*=1.-.8*smoothstep(.007,.003,abs(x-.89));return sat(d+.12*smoothstep(.08,.0,abs(x-.47)));}
+vec4 giant(vec3 rd,out float occ){occ=0.;float R=.158,b=dot(rd,uPl);vec3 k0=normalize(vec3(0,1,0)-uPl*uPl.y),ax=normalize(k0*.86+cross(uPl,k0)*.36-uPl*.36);if(b<.5)return vec4(0);
+ vec3 O=-uPl/sin(R),D=rd;float ta=-dot(O,ax)/dot(D,ax);vec3 P=O+D*ta;float rr=length(P),ring=ta>0.?bague(rr):0.;vec3 rc=vec3(0);
+ if(ring>0.){float x=(rr-1.24)/1.11,m=dot(P,uSun),dd=length(P-uSun*m),sh=m<0.?smoothstep(.955,1.045,dd):1.,fw=pow(sat(dot(D,uSun)),4.);rc=mix(vec3(.86,.70,.54),vec3(.66,.64,.68),x)*mix(.80,1.12,texture(uN,vec3(x*9.,.2,.4)).a)*(.55*sh*(1.+fw)+.004);}
+ float bs=dot(O,D),disc=bs*bs-dot(O,O)+1.,e=smoothstep(0.,.010,disc);vec3 pc=vec3(0);
+ if(disc>0.){float t=-bs-sqrt(disc);vec3 n=O+D*t;float lat=dot(n,ax);vec3 e1=normalize(cross(ax,vec3(0,0,1))),e2=cross(ax,e1);float lo=atan(dot(n,e2),dot(n,e1))+uTime*.0004;vec3 s3=vec3(cos(lo)*.5,sin(lo)*.5,lat*2.2);
+  // bandes entraînées par des courants-jets, tourbillons entre deux bandes
+  float w1=nz(s3*.55),w2=texture(uN,s3*vec3(1.1,1.1,2.6)+w1*.35).a,w3=texture(uN,s3*vec3(2.6,2.6,7.)+w2*.30).a;float y=lat*5.2+(w1-.5)*.75+(w2-.5)*.38+(w3-.5)*.16;float bd=.5+.5*sin(y*3.1)*cos(y*1.27+.6),fn=texture(uN,vec3(s3.xy*.8,y*.42)).a,f2=texture(uN,vec3(s3.xy*1.7+w3*.12,y*1.5)).a;
+  pc=mix(vec3(.52,.27,.21),vec3(.94,.77,.58),smoothstep(.08,.92,bd));pc=mix(pc,vec3(.34,.50,.55),smoothstep(.52,.86,abs(lat)+.14*(w2-.5)));pc=mix(pc,vec3(.99,.91,.79),smoothstep(.52,.70,fn)*.5);pc*=.80+.42*f2;
+  float sp=length(vec2(lo+.35-uTime*.0004,(lat+.36)*3.));pc=mix(pc,vec3(.80,.32,.18)*(.8+.4*w3),smoothstep(.36,.22,sp+.07*(w2-.5))*.9);
+  float nl=dot(n,uSun),li=smoothstep(-.06,.60,nl),tr=-lat/dot(uSun,ax);if(tr>0.)li*=1.-.86*bague(length(n+uSun*tr));
+  // face nuit : éclairée par les anneaux, avec un liseré d'atmosphère
+  float an=sat(.55-abs(lat))*.018*smoothstep(-.9,.3,nl+.5),fr=pow(1.-max(dot(n,-D),0.),3.);pc=pc*(li*.62+an*vec3(1.,.86,.70)+.0012)+vec3(.25,.5,.78)*fr*(li*.20+.010);
+  if(ta<=0.||ta>t)ring*=1.-e;}
+ vec3 col=mix(pc*e,rc,ring*.94);occ=max(e,ring*.94);return vec4(col,occ);}
 vec3 heaven(vec3 rd){vec3 c=sky(rd);float occ;vec4 g=giant(rd,occ);float air=exp(-.20/max(rd.y+.05,.03));vec3 at=mix(vec3(1.,.80,.60),vec3(1.),sat(rd.y*2.6))*air;
- if(rd.y>-.05){c+=stars(rd)*uNight*(1.-occ)*at*.10;c=mix(c,c*.55,g.a*.6*(1.-uNight))+g.rgb*at*mix(1.35,.27,uNight);
+ if(rd.y>-.05){if(uNight>.002&&occ<.995){vec3 d=uCi*rd;c+=(voie(d,uPix)*cVoie+astres(d,uPix,.00100,1.)*cAstr*(.75+.25*sin(uTime*7.+dot(floor(d*190.),vec3(1.7,3.1,5.3)))*exp(-rd.y*4.)))*uNight*(1.-occ)*at;}c=mix(c,c*.55,g.a*.6*(1.-uNight))+g.rgb*at*mix(1.35,.27,uNight);
   float m=dot(rd,uSun);float d=acos(min(m,1.));c+=uSunC*(smoothstep(.0082,.0074,d)*90.*(1.-occ)+exp(-d*70.)*.9);
   // cirrus étirés par le vent d'altitude, éclairés par la tranche
   if(rd.y>.012){vec2 q=rd.xz/(rd.y+.06)*.030+uTime*vec2(.00022,.0001);vec2 a=vec2(dot(q,vec2(.92,.38)),dot(q,vec2(-.38,.92)));float w=nz(vec3(a*.7,.2));float f=nz(vec3(a*vec2(.8,3.2)+w*.5,.4))*.55+texture(uN,vec3(a*vec2(2.2,9.)+w*1.1,.8)).a*.33+texture(uN,vec3(a*vec2(6.,22.),.1)).a*.12;f=smoothstep(.47,.74,f)*smoothstep(.012,.16,rd.y);
-   float g2=nz(vec3((a+uSun.xz*.03)*vec2(.8,3.2)+w*.5,.4));vec3 lit=uSunC*(.24+.9*pow(max(m,0.),6.)+.12*(1.-g2))+uAmb*.75+uLc*.10;c=mix(c,lit,f*.42);}
+   float g2=nz(vec3((a+uSun.xz*.03)*vec2(.8,3.2)+w*.5,.4));vec3 lit=uSunC*(.24+.9*pow(max(m,0.),6.)+.12*(1.-g2))+uAmb*.75+uLc*.10;c=mix(c,lit,f*.42*(1.-.72*uNight));}
  }return c;}`;
