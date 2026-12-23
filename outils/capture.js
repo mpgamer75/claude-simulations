@@ -1,12 +1,12 @@
 /* Captures d'écran à un instant donné, via les crochets de test de chaque page.
-   npm install && npx playwright install chromium
+   npm install   (le navigateur : celui de Playwright, sinon Chrome ou Edge)
    node outils/capture.js point-zero      "35 130" 1280x720 bravo   (temps en s, essai)
    node outils/capture.js mer-des-harpes  "20 60"                   (temps du film)
    node outils/capture.js la-traversee    "10 30"
    node outils/capture.js lanterne-noire  "-3 2 12"                 (négatif : avant l'extinction)
    node outils/capture.js trou-noir-kerr  "0"
-   Images dans captures/. QUALITE=telephone ou ordinateur force le profil. GPU=1 utilise la carte graphique ; sinon rendu logiciel (lent, mais reproductible). */
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { creer } = require('../serveur.js');
+   Images dans captures/. QUALITE=telephone ou ordinateur force le profil. Carte dédiée par défaut ; GPU=integre pour la puce intégrée, GPU=0 pour le rendu logiciel (lent). */
+const ouvrir = require('./navigateur.js'), fs = require('fs'), path = require('path'), { creer } = require('../serveur.js');
 const [projet, liste = '0', taille = '1280x720', essai = 'trinity'] = process.argv.slice(2), N = +process.env.N || 7, cache = `document.getElementById('hero').style.display='none';`;
 const JS = {
   'point-zero': t => `new Promise(r=>{const i=setInterval(()=>{const q=__sim;if(q.frames().length<180)return;clearInterval(i);${cache}document.getElementById('panel').classList.add('in');q.setT(${t});for(let k=0;k<${N};k++)q.render(-1,k/(k+1));q.hud();r()},100)})`,
@@ -17,7 +17,7 @@ const JS = {
 if (!JS[projet]) { console.error('Projets : ' + Object.keys(JS).join(', ')); process.exit(1); }
 (async () => {
   const [w, h] = taille.split('x').map(Number), s = creer(); await new Promise(r => s.listen(0, '127.0.0.1', r));
-  const b = await chromium.launch({ args: process.env.GPU ? ['--ignore-gpu-blocklist'] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = await ouvrir();
   let ko = 0; try {
     const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1 });
     p.on('pageerror', e => { ko = 1; console.log('ERREUR', e.message); }); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) { ko = 1; console.log('CONSOLE', m.text().slice(0, 900)); } });

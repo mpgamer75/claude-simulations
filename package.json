@@ -5,11 +5,13 @@
   "description": "Cinq simulations WebGL2 sans bibliothèque",
   "scripts": {
     "start": "node serveur.js",
+    "lancer": "node outils/lancer.js",
     "telephone": "node serveur.js --telephone",
     "capture": "node outils/capture.js",
     "champignon": "node outils/champignon.js",
     "test:lancement": "node outils/test-lancement.js",
-    "test:son": "node outils/test-son.js"
+    "test:son": "node outils/test-son.js",
+    "test:kerr": "node outils/test-kerr.js"
   },
   "devDependencies": { "playwright": "^1.50.0" }
 }
